@@ -1,3 +1,5 @@
 requests
 beautifulsoup4
 sentence-transformers
+rank-bm25
+snowballstemmer
