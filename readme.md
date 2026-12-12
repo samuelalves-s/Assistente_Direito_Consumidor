@@ -2,7 +2,7 @@
 
 Assistente que responde dúvidas sobre direitos do consumidor em linguagem simples, citando o artigo da lei que fundamenta a resposta. Construído com RAG (Retrieval-Augmented Generation) sobre o Código de Defesa do Consumidor.
 
-> 🚧 Projeto em construção. Até aqui: coleta dos dados, extração dos artigos, chunking e experimentos de busca. Próximos passos: banco vetorial (Qdrant), geração da resposta com LLM, API e avaliação com um conjunto de perguntas de teste.
+> 🚧 Projeto em construção. Até aqui: coleta dos dados, extração dos artigos, chunking, indexação no Qdrant, experimentos de busca e reescrita da pergunta com LLM. Próximos passos: geração da resposta com LLM, API e avaliação com um conjunto de perguntas de teste.
 
 > ⚠️ As respostas do assistente são informativas e não substituem orientação jurídica.
 
@@ -16,13 +16,16 @@ Os HTMLs são baixados uma vez e versionados em `data/raw/`, junto com a URL e a
 ## Como funciona (até agora)
 
 ```
-download do HTML → extração dos artigos → chunking → embeddings → busca
+download do HTML → extração dos artigos → chunking → embeddings → Qdrant
+pergunta → reescrita com LLM → busca híbrida no Qdrant
 ```
 
 1. **Download** (`script/scraping.py`): baixa as páginas do Planalto e salva o HTML bruto.
 2. **Extração** (`indexacao/extracao.py`): percorre o HTML e monta cada artigo com caput, parágrafos e incisos, sabendo a que título, capítulo e seção ele pertence. Remove notas de alteração ("Redação dada pela Lei...") e dispositivos vetados.
 3. **Chunking** (`indexacao/chunking.py`): um chunk por artigo, com um cabeçalho de contexto (lei > título > capítulo > seção). Resultado: 127 chunks (118 artigos do CDC e 9 do decreto).
 4. **Embeddings e busca** (`experiments/`): embeddings com o modelo BGE-M3 e comparação entre busca densa, BM25 e busca híbrida.
+5. **Indexação** (`indexacao/qdrant.py`): grava cada chunk no Qdrant com dois vetores, o denso (BGE-M3) e o esparso (BM25). Assim, a busca híbrida é feita pelo próprio Qdrant.
+6. **Reescrita** (`busca/reescrita.py`): antes da busca, um LLM reescreve a pergunta com o vocabulário da lei (veja os resultados abaixo).
 
 ## Como rodar
 
@@ -34,7 +37,14 @@ pip install -r requirements.txt
 python script/scraping.py                 # baixa as fontes para data/raw/
 python -m indexacao.chunking              # gera os chunks em data/processed/
 python experiments/busca_hibrida.py       # compara busca densa, BM25 e híbrida
+
+python -m indexacao.qdrant                # grava os chunks no Qdrant
+python -m experiments.busca_reescrita     # compara a busca com e sem reescrita da pergunta
 ```
+
+As chaves ficam no arquivo `.env`:
+- `QDRANT_URL` e `QDRANT_API_KEY`: o projeto usa o Qdrant Cloud. Para rodar local, suba com `docker compose up -d` e use `QDRANT_URL=http://localhost:6333`.
+- `STUDIO_API_KEY`: chave do Google AI Studio, usada pela reescrita com o Gemini.
 
 Na primeira execução, o modelo de embedding (BGE-M3, ~2 GB) é baixado automaticamente.
 
@@ -84,13 +94,47 @@ No BM25, o pré-processamento fez toda a diferença. Sem **stemming**, "arrepend
 - O problema de fundo é que os artigos penais são de fato parecidos com a pergunta. Falta algo que perceba que o usuário quer um **direito**, não um **crime**. Próximos testes: reranking e reescrita da pergunta com LLM.
 - Com só 4 perguntas é fácil otimizar um caso e piorar outro. As decisões finais vão ser tomadas com um conjunto de avaliação maior.
 
+### Reescrever a pergunta com um LLM resolveu o caso do SPC
+Na primeira tentativa, eu mesmo reescrevi a pergunta com o vocabulário da lei, e o Art. 43 só foi de 18º para 16º. Desta vez, quem reescreve é um LLM (Gemini, temperatura 0, em `busca/reescrita.py`), seguindo estas instruções: usar os termos da lei, deixar claro qual **direito** do consumidor está em questão, não citar números de artigos e não responder à pergunta.
+
+Exemplo:
+> **Original:** A loja colocou meu nome no SPC sem me avisar
+> **Reescrita:** Qual é o direito do consumidor à comunicação prévia por escrito antes da abertura de cadastro ou inclusão de seus dados em banco de dados de consumidores [...]?
+
+"Comunicação", "escrito", "abertura" e "cadastro" são as palavras do § 2º do Art. 43. Ele vai para 1º nas três buscas, e os artigos penais (63 a 73) saem do topo.
+
+Posição do artigo esperado, antes e depois da reescrita. A busca foi no Qdrant (`experiments/busca_reescrita.py`), e todas as reescritas vieram do mesmo modelo, o `gemini-4-hydrogen`:
+
+| Pergunta | Densa | BM25 | Híbrida |
+|---|---|---|---|
+| Comprei pela internet e me arrependi | 1º → 2º | 1º → 1º | 1º → 1º |
+| O produto veio com defeito | 2º → 1º | 11º → 1º | 3º → 1º |
+| Meu nome no SPC sem aviso | 18º → 1º | — → 1º | 26º → 1º |
+| Cadastro de inadimplentes sem comunicação prévia | 16º → 1º | 4º → 1º | 7º → 1º |
+| A operadora pode encerrar o plano, eu não posso sair sem multa | 20º → 1º | 35º → 1º | 29º → 1º |
+| Cláusula que permite ao fornecedor cancelar unilateralmente | 1º → 1º | 1º → 1º | 1º → 1º |
+
+"—" quer dizer que o artigo não tem nenhuma palavra em comum com a pergunta, então a busca BM25 do Qdrant nem o devolve.
+
+Na híbrida, as 6 perguntas ficam em 1º. A única queda é na busca densa do arrependimento (1º → 2º). Quem passou à frente foi o Art. 5º do Decreto 7.962, que trata do direito de arrependimento no comércio eletrônico, então também é uma boa resposta.
+
+**Aprendi:**
+- Minha reescrita manual só trocava o vocabulário. A do LLM também transforma a pergunta numa pergunta sobre um direito ("o que ele pode exigir"). Provavelmente é isso que afasta os artigos penais, que eram o problema de fundo.
+- Isso tem custo: uma chamada ao LLM a mais em cada pergunta, o que acrescenta latência e consome cota.
+- Na primeira execução, o modelo principal deu erro 503 e o código passou na hora para o modelo reserva. Com isso, uma linha da tabela saiu de outro modelo. Agora, quando dá 503, o código espera e tenta de novo o mesmo modelo, e os experimentos usam só o modelo principal (`reserva=False`). Se ele não responder, o experimento falha em vez de misturar modelos.
+- Temperatura 0 não garante a mesma resposta. Com o mesmo modelo e o mesmo prompt, a reescrita do arrependimento mudou de uma execução para outra, e a posição na híbrida foi de 2º para 1º. Para comparar duas versões do prompt, vale rodar cada uma mais de uma vez.
+- A reescrita também carrega o que o LLM sabe sobre a lei. "Vício de qualidade [...] o prazo para sanar o vício, a substituição do produto, a restituição da quantia paga ou o abatimento proporcional do preço" é quase o texto do Art. 18. Isso ajuda, mas se o LLM entender a pergunta errado, a busca vai junto para o lugar errado. O conjunto de avaliação precisa ter perguntas ambíguas.
+- Seis perguntas, com um prompt escrito pensando no caso do SPC: o resultado ainda precisa ser confirmado num conjunto de avaliação maior.
+- Ponto em aberto: sem reescrita, a híbrida no Qdrant deixa o Art. 43 em 26º, mas o mesmo experimento em memória o deixava em 7º. As duas versões deveriam dar resultados parecidos, então preciso investigar de onde vem a diferença.
+
 ## Estrutura do repositório
 
 ```
 ├── data/
 │   ├── raw/           # HTML das leis + fontes.json (versionados)
 │   └── processed/     # chunks gerados (JSON Lines)
-├── indexacao/         # extração dos artigos e chunking
+├── indexacao/         # extração, chunking, embeddings, BM25 e Qdrant
+├── busca/             # chamada ao LLM e reescrita da pergunta
 ├── experiments/       # testes de embedding e de busca
 ├── script/            # download das fontes
 └── requirements.txt
