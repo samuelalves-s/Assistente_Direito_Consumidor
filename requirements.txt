@@ -6,3 +6,4 @@ snowballstemmer
 qdrant-client
 python-dotenv
 google-genai
+pytest
