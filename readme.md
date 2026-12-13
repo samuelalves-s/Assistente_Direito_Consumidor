@@ -2,7 +2,7 @@
 
 Assistente que responde dúvidas sobre direitos do consumidor em linguagem simples, citando o artigo da lei que fundamenta a resposta. Construído com RAG (Retrieval-Augmented Generation) sobre o Código de Defesa do Consumidor.
 
-> 🚧 Projeto em construção. Até aqui: coleta dos dados, extração dos artigos, chunking, indexação no Qdrant, experimentos de busca e reescrita da pergunta com LLM. Próximos passos: geração da resposta com LLM, API e avaliação com um conjunto de perguntas de teste.
+> 🚧 Projeto em construção. Até aqui: coleta dos dados, extração dos artigos, chunking, indexação no Qdrant, experimentos de busca, reescrita da pergunta com LLM e geração da resposta com citação das fontes. Próximos passos: API e avaliação com um conjunto de perguntas de teste.
 
 > ⚠️ As respostas do assistente são informativas e não substituem orientação jurídica.
 
@@ -17,7 +17,7 @@ Os HTMLs são baixados uma vez e versionados em `data/raw/`, junto com a URL e a
 
 ```
 download do HTML → extração dos artigos → chunking → embeddings → Qdrant
-pergunta → reescrita com LLM → busca híbrida no Qdrant
+pergunta → reescrita com LLM → busca híbrida no Qdrant → resposta com citações → conferência
 ```
 
 1. **Download** (`script/scraping.py`): baixa as páginas do Planalto e salva o HTML bruto.
@@ -26,6 +26,8 @@ pergunta → reescrita com LLM → busca híbrida no Qdrant
 4. **Embeddings e busca** (`experiments/`): embeddings com o modelo BGE-M3 e comparação entre busca densa, BM25 e busca híbrida.
 5. **Indexação** (`indexacao/qdrant.py`): grava cada chunk no Qdrant com dois vetores, o denso (BGE-M3) e o esparso (BM25). Assim, a busca híbrida é feita pelo próprio Qdrant.
 6. **Reescrita** (`busca/reescrita.py`): antes da busca, um LLM reescreve a pergunta com o vocabulário da lei (veja os resultados abaixo).
+7. **Resposta** (`busca/resposta.py`): os 5 primeiros artigos da busca vão para o prompt, e o LLM responde em linguagem simples. Cada afirmação precisa citar de onde veio, até o parágrafo ou inciso, por exemplo "(Art. 43, § 2º, do CDC)".
+8. **Conferência das citações** (`busca/citacoes.py`): o código acha cada citação na resposta e confere se o artigo estava entre os que a busca trouxe e se o parágrafo ou inciso existe nele. Quando algo não bate, a resposta sai com um aviso. A lista de fontes e o aviso jurídico são montados pelo código, não pelo LLM.
 
 ## Como rodar
 
@@ -40,11 +42,15 @@ python experiments/busca_hibrida.py       # compara busca densa, BM25 e híbrida
 
 python -m indexacao.qdrant                # grava os chunks no Qdrant
 python -m experiments.busca_reescrita     # compara a busca com e sem reescrita da pergunta
+
+python -m busca.resposta "A loja colocou meu nome no SPC sem me avisar"   # responde a uma pergunta
+python -m experiments.resposta            # responde às perguntas de teste e confere as citações
+python -m pytest                          # testes (conferência das citações e montagem do prompt)
 ```
 
 As chaves ficam no arquivo `.env`:
 - `QDRANT_URL` e `QDRANT_API_KEY`: o projeto usa o Qdrant Cloud. Para rodar local, suba com `docker compose up -d` e use `QDRANT_URL=http://localhost:6333`.
-- `STUDIO_API_KEY`: chave do Google AI Studio, usada pela reescrita com o Gemini.
+- `STUDIO_API_KEY`: chave do Google AI Studio, usada pelo Gemini na reescrita e na resposta.
 
 Na primeira execução, o modelo de embedding (BGE-M3, ~2 GB) é baixado automaticamente.
 
@@ -134,7 +140,8 @@ Na híbrida, as 6 perguntas ficam em 1º. A única queda é na busca densa do ar
 │   ├── raw/           # HTML das leis + fontes.json (versionados)
 │   └── processed/     # chunks gerados (JSON Lines)
 ├── indexacao/         # extração, chunking, embeddings, BM25 e Qdrant
-├── busca/             # chamada ao LLM e reescrita da pergunta
+├── busca/             # LLM, reescrita, busca híbrida, resposta e conferência das citações
+├── tests/             # testes com pytest
 ├── experiments/       # testes de embedding e de busca
 ├── script/            # download das fontes
 └── requirements.txt
