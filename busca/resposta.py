@@ -76,7 +76,9 @@ def responder(pergunta: str, client, embedder: Embedder, reserva: bool = True) -
     # A busca usa a pergunta reescrita; o LLM responde à pergunta original
     reescrita = reescrever(pergunta, reserva=reserva)
     artigos = buscar_hibrida(client, embedder, reescrita, limite=K_ARTIGOS)
-    texto = llm.gerar(montar_prompt(pergunta, artigos), instrucoes=INSTRUCOES, reserva=reserva)
+    texto = llm.gerar(
+        montar_prompt(pergunta, artigos), instrucoes=INSTRUCOES, reserva=reserva, etapa="resposta"
+    )
     return Resposta(
         pergunta=pergunta,
         reescrita=reescrita,

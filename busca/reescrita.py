@@ -27,7 +27,7 @@ que pode exigir, não quer saber de crimes ou penas.
 
 def reescrever(pergunta: str, reserva: bool = True) -> str:
     """reserva=False: usa só o modelo principal (para experimentos comparáveis)."""
-    return gerar(pergunta, instrucoes=INSTRUCOES, reserva=reserva)
+    return gerar(pergunta, instrucoes=INSTRUCOES, reserva=reserva, etapa="reescrita")
 
 
 if __name__ == "__main__":

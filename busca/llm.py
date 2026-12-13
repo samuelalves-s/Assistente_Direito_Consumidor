@@ -80,7 +80,11 @@ def _chamar(modelo: str, prompt: str, config: types.GenerateContentConfig) -> st
 
 
 def gerar(
-    prompt: str, instrucoes: str = "", temperatura: float = 0.0, reserva: bool = True
+    prompt: str,
+    instrucoes: str = "",
+    temperatura: float = 0.0,
+    reserva: bool = True,
+    etapa: str = "resposta",
 ) -> str:
     """Manda o prompt para o primeiro modelo disponível e devolve o texto da resposta.
 
@@ -88,6 +92,7 @@ def gerar(
     experimento duas vezes deve dar o mesmo resultado.
     reserva=False usa só o modelo principal (MODELOS[0]) e levanta o erro se
     ele não responder, em vez de passar para outro modelo.
+    etapa: nome do passo que aparece no log ("[llm] reescrita: <modelo>").
     """
     config = types.GenerateContentConfig(
         system_instruction=instrucoes or None,
@@ -101,7 +106,7 @@ def gerar(
         try:
             texto = _chamar(modelo, prompt, config)
             modelo_ativo = modelo
-            print(f"[llm] resposta de {modelo}", file=sys.stderr)
+            print(f"[llm] {etapa}: {modelo}", file=sys.stderr)
             return texto
         except errors.APIError as erro:
             if erro.code not in TROCAR_MODELO or not reserva:
