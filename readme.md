@@ -36,6 +36,19 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
+./pipeline.sh                             # roda o pipeline completo e abre o chat
+```
+
+O `pipeline.sh` mostra no terminal qual etapa está rodando (download → chunking → indexação → chat), com horário e duração. Antes das etapas caras, ele pergunta o que refazer:
+- baixar as leis de novo: refaz também o chunking e a indexação;
+- refazer o chunking: refaz também a indexação;
+- reindexar no Qdrant: só a indexação.
+
+Enter vale "não". Quando falta algo (leis, chunks ou a coleção no Qdrant), a etapa roda sem perguntar. No fim, abre um chat ("O que deseja saber?") que responde com as fontes até você digitar `sair`. Uma pergunta passada como argumento (`./pipeline.sh "sua pergunta"`) vira a primeira do chat.
+
+Cada etapa também roda separada:
+
+```bash
 python script/scraping.py                 # baixa as fontes para data/raw/
 python -m indexacao.chunking              # gera os chunks em data/processed/
 python experiments/busca_hibrida.py       # compara busca densa, BM25 e híbrida
@@ -44,8 +57,9 @@ python -m indexacao.qdrant                # grava os chunks no Qdrant
 python -m experiments.busca_reescrita     # compara a busca com e sem reescrita da pergunta
 
 python -m busca.resposta "A loja colocou meu nome no SPC sem me avisar"   # responde a uma pergunta
+python -m busca.chat                       # chat no terminal, sem rodar o pipeline
 python -m experiments.resposta            # responde às perguntas de teste e confere as citações
-python -m pytest                          # testes (conferência das citações e montagem do prompt)
+python -m pytest                          # testes (citações, prompt, chat e pipeline.sh)
 ```
 
 As chaves ficam no arquivo `.env`:
@@ -140,9 +154,10 @@ Na híbrida, as 6 perguntas ficam em 1º. A única queda é na busca densa do ar
 │   ├── raw/           # HTML das leis + fontes.json (versionados)
 │   └── processed/     # chunks gerados (JSON Lines)
 ├── indexacao/         # extração, chunking, embeddings, BM25 e Qdrant
-├── busca/             # LLM, reescrita, busca híbrida, resposta e conferência das citações
+├── busca/             # LLM, reescrita, busca híbrida, resposta, conferência das citações e chat
 ├── tests/             # testes com pytest
 ├── experiments/       # testes de embedding e de busca
 ├── script/            # download das fontes
+├── pipeline.sh        # roda o pipeline completo e abre o chat
 └── requirements.txt
 ```
