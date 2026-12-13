@@ -43,6 +43,18 @@ trap encerrar INT TERM EXIT
 echo "▶ Subindo a API em http://localhost:8000 (carrega o modelo de embedding e conecta ao Qdrant)..."
 "$PYTHON" -m uvicorn api.main:app --port 8000 &
 PIDS+=($!)
+API_PID=$!
+
+# O frontend só sobe com a API pronta: antes disso, o proxy do Vite responde 502
+echo "  Esperando a API ficar pronta..."
+until curl -sf http://localhost:8000/api/saude >/dev/null 2>&1; do
+    if ! kill -0 "$API_PID" 2>/dev/null; then
+        echo "A API parou antes de ficar pronta. Veja o erro acima."
+        exit 1
+    fi
+    sleep 1
+done
+echo "✓ API pronta."
 
 echo "▶ Subindo o frontend em http://localhost:5173..."
 npm --prefix frontend run dev -- --port 5173 --strictPort &

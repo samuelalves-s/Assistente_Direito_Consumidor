@@ -137,6 +137,16 @@ describe('chat', () => {
     expect(screen.getByRole('button', { name: 'Enviar' })).toBeEnabled()
   })
 
+  it('502 do proxy (API carregando ou parada) explica o que fazer', async () => {
+    // O proxy do Vite devolve 502 sem corpo quando a porta 8000 não responde
+    fetchFalso(async () => new Response('', { status: 502 }))
+    render(<App />)
+    await perguntar()
+    expect(
+      await screen.findByText('A API ainda está carregando ou parou. Veja o terminal do web.sh.'),
+    ).toBeInTheDocument()
+  })
+
   it('API fora do ar mostra erro', async () => {
     fetchFalso(() => Promise.reject(new TypeError('Failed to fetch')))
     render(<App />)

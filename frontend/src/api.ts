@@ -37,6 +37,10 @@ export async function perguntar(pergunta: string): Promise<RespostaApi> {
     throw new Error('Não foi possível falar com a API. Ela está rodando? (./web.sh)')
   }
 
+  if (resposta.status === 502) {
+    // Quem responde 502 é o proxy do Vite: a API ainda não abriu a porta 8000, ou caiu
+    throw new Error('A API ainda está carregando ou parou. Veja o terminal do web.sh.')
+  }
   if (!resposta.ok) {
     const corpo = await resposta.json().catch(() => null)
     const detalhe = typeof corpo?.detail === 'string' ? corpo.detail : `erro ${resposta.status}`
