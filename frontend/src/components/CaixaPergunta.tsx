@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { IconeEnviar } from './Icones'
 
 type Props = {
   desabilitada: boolean
@@ -25,7 +26,7 @@ export function CaixaPergunta({ desabilitada, aoEnviar }: Props) {
     >
       <textarea
         aria-label="Sua pergunta"
-        placeholder="Escreva sua dúvida sobre direitos do consumidor..."
+        placeholder="Ex.: comprei um produto com defeito, o que posso exigir?"
         rows={2}
         value={texto}
         onChange={(evento) => setTexto(evento.target.value)}
@@ -38,7 +39,7 @@ export function CaixaPergunta({ desabilitada, aoEnviar }: Props) {
         }}
       />
       <button type="submit" disabled={desabilitada || !texto.trim()}>
-        Enviar
+        Enviar <IconeEnviar />
       </button>
     </form>
   )

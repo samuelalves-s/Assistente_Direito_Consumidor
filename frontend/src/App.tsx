@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { perguntar, type CitacaoApi, type FonteApi, type RespostaApi } from './api'
 import { CaixaPergunta } from './components/CaixaPergunta'
 import { Exemplos } from './components/Exemplos'
+import { IconeBalanca } from './components/Icones'
 import { PainelArtigo, type ArtigoAberto } from './components/PainelArtigo'
 import { Resposta } from './components/Resposta'
 
@@ -45,6 +46,13 @@ export default function App() {
 
   return (
     <div className={artigo ? 'app app--com-painel' : 'app'}>
+      <header className="topo">
+        <IconeBalanca className="topo__marca" />
+        <div>
+          <h1 className="topo__nome">Assistente de Direitos do Consumidor</h1>
+          <p className="topo__base">Código de Defesa do Consumidor e Decreto 7.962/2013</p>
+        </div>
+      </header>
       <main className="chat">
         {mensagens.length === 0 ? (
           <Exemplos aoEscolher={enviar} />
@@ -76,7 +84,12 @@ export default function App() {
             })}
             {esperando && (
               <p className="mensagem mensagem--esperando" role="status">
-                Buscando nos artigos...
+                <span className="pontos" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+                <span>Buscando nos artigos...</span>
               </p>
             )}
           </div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { FonteApi } from '../api'
+import { IconeAlerta, IconeFechar } from './Icones'
 
 export type ArtigoAberto = {
   fonte: FonteApi
@@ -44,12 +45,19 @@ export function PainelArtigo({ aberto, aoFechar }: Props) {
   return (
     <aside className="painel" role="dialog" aria-label={fonte.rotulo}>
       <header className="painel__cabecalho">
-        <h2>{fonte.rotulo}</h2>
+        <div>
+          <p className="painel__lei">Texto da lei</p>
+          <h2>{fonte.rotulo}</h2>
+        </div>
         <button type="button" className="painel__fechar" aria-label="Fechar" onClick={aoFechar}>
-          ×
+          <IconeFechar />
         </button>
       </header>
-      {problema && <p className="painel__aviso">⚠️ {problema}</p>}
+      {problema && (
+        <p className="painel__aviso">
+          <IconeAlerta /> {problema}
+        </p>
+      )}
       <div className="painel__texto">{conteudo}</div>
     </aside>
   )

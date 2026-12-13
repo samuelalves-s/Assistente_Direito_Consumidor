@@ -1,8 +1,9 @@
 import type { CitacaoApi, FonteApi, RespostaApi } from '../api'
+import { IconeAlerta, IconeInfo, IconeLivro } from './Icones'
 import { TextoComCitacoes } from './TextoComCitacoes'
 
 // O aviso jurídico vem do código, não do LLM: aparece sempre
-export const AVISO_JURIDICO = '⚠️ Informativo, não substitui orientação jurídica.'
+export const AVISO_JURIDICO = 'Informativo, não substitui orientação jurídica.'
 
 type Props = {
   resposta: RespostaApi
@@ -15,7 +16,9 @@ export function Resposta({ resposta, aoAbrirCitacao, aoAbrirFonte }: Props) {
     <article className="mensagem mensagem--resposta">
       <TextoComCitacoes texto={resposta.texto} citacoes={resposta.citacoes} aoAbrir={aoAbrirCitacao} />
 
-      <h3 className="resposta__titulo">Fontes</h3>
+      <h3 className="resposta__titulo">
+        <IconeLivro /> Fontes consultadas
+      </h3>
       <ul className="resposta__fontes" aria-label="Fontes">
         {resposta.fontes.map((fonte) => (
           <li key={fonte.id}>
@@ -28,7 +31,9 @@ export function Resposta({ resposta, aoAbrirCitacao, aoAbrirFonte }: Props) {
 
       {resposta.avisos.length > 0 && (
         <div className="resposta__avisos">
-          <h3 className="resposta__titulo">Conferência das citações</h3>
+          <h3 className="resposta__titulo">
+            <IconeAlerta /> Conferência das citações
+          </h3>
           <ul>
             {resposta.avisos.map((aviso) => (
               <li key={aviso}>{aviso}</li>
@@ -37,7 +42,9 @@ export function Resposta({ resposta, aoAbrirCitacao, aoAbrirFonte }: Props) {
         </div>
       )}
 
-      <p className="resposta__juridico">{AVISO_JURIDICO}</p>
+      <p className="resposta__juridico">
+        <IconeInfo /> {AVISO_JURIDICO}
+      </p>
     </article>
   )
 }

@@ -12,12 +12,12 @@ type Props = {
 export function Exemplos({ aoEscolher }: Props) {
   return (
     <section className="inicio">
-      <h1>Assistente de Direitos do Consumidor</h1>
-      <p>
-        Tire dúvidas sobre o Código de Defesa do Consumidor em linguagem simples. Cada resposta cita o
-        artigo da lei de onde veio a informação: clique na citação para ler o artigo.
+      <h2 className="inicio__titulo">Qual é a sua dúvida?</h2>
+      <p className="inicio__texto">
+        Conte o que aconteceu com suas palavras. A resposta vem em linguagem simples e cita o artigo da lei
+        de onde saiu cada informação: clique na citação para ler o artigo.
       </p>
-      <h2>Experimente perguntar</h2>
+      <h3 className="inicio__subtitulo">Experimente perguntar</h3>
       <ul className="inicio__exemplos">
         {EXEMPLOS.map((exemplo) => (
           <li key={exemplo}>
