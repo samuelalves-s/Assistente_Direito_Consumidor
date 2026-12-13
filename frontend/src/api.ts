@@ -25,13 +25,22 @@ export type RespostaApi = {
   modelo: string | null
 }
 
-export async function perguntar(pergunta: string): Promise<RespostaApi> {
+// Modelos que podem responder; o primeiro é o padrão
+export async function listarModelos(): Promise<string[]> {
+  const resposta = await fetch('/api/modelos')
+  if (!resposta.ok) throw new Error(`erro ${resposta.status}`)
+  const corpo = await resposta.json()
+  return corpo.modelos
+}
+
+// modelo: escolhido na tela; sem ele, a API usa o padrão com os reservas
+export async function perguntar(pergunta: string, modelo?: string): Promise<RespostaApi> {
   let resposta: Response
   try {
     resposta = await fetch('/api/perguntar', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pergunta }),
+      body: JSON.stringify(modelo ? { pergunta, modelo } : { pergunta }),
     })
   } catch {
     throw new Error('Não foi possível falar com a API. Ela está rodando? (./web.sh)')

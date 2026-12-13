@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react'
-import { perguntar, type CitacaoApi, type FonteApi, type RespostaApi } from './api'
+import { useCallback, useEffect, useState } from 'react'
+import { listarModelos, perguntar, type CitacaoApi, type FonteApi, type RespostaApi } from './api'
 import { CaixaPergunta } from './components/CaixaPergunta'
 import { Exemplos } from './components/Exemplos'
 import { IconeBalanca } from './components/Icones'
@@ -16,12 +16,24 @@ export default function App() {
   const [mensagens, setMensagens] = useState<Mensagem[]>([])
   const [esperando, setEsperando] = useState(false)
   const [artigo, setArtigo] = useState<ArtigoAberto | null>(null)
+  const [modelos, setModelos] = useState<string[]>([])
+  const [modelo, setModelo] = useState<string | undefined>(undefined)
+
+  // Sem a lista (API ainda subindo), a escolha some e a API usa o padrão
+  useEffect(() => {
+    listarModelos()
+      .then((lista) => {
+        setModelos(lista)
+        setModelo((atual) => atual ?? lista[0])
+      })
+      .catch(() => {})
+  }, [])
 
   const enviar = async (pergunta: string) => {
     setMensagens((atuais) => [...atuais, { tipo: 'usuario', texto: pergunta }])
     setEsperando(true)
     try {
-      const resposta = await perguntar(pergunta)
+      const resposta = await perguntar(pergunta, modelo)
       setMensagens((atuais) => [...atuais, { tipo: 'resposta', resposta }])
     } catch (erro) {
       const texto = erro instanceof Error ? erro.message : String(erro)
@@ -94,7 +106,13 @@ export default function App() {
             )}
           </div>
         )}
-        <CaixaPergunta desabilitada={esperando} aoEnviar={enviar} />
+        <CaixaPergunta
+          desabilitada={esperando}
+          aoEnviar={enviar}
+          modelos={modelos}
+          modelo={modelo}
+          aoEscolherModelo={setModelo}
+        />
       </main>
 
       {artigo && <PainelArtigo aberto={artigo} aoFechar={fecharArtigo} />}

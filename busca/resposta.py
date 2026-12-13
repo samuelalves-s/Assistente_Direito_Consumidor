@@ -72,12 +72,16 @@ def montar_prompt(pergunta: str, artigos: list[dict]) -> str:
     return f"Pergunta: {pergunta}\n\nArtigos:\n\n" + "\n\n".join(blocos)
 
 
-def responder(pergunta: str, client, embedder: Embedder, reserva: bool = True) -> Resposta:
+def responder(
+    pergunta: str, client, embedder: Embedder, reserva: bool = True, modelo: str | None = None
+) -> Resposta:
+    """modelo: escolhido pelo usuário, faz só a resposta (a reescrita usa o padrão)."""
     # A busca usa a pergunta reescrita; o LLM responde à pergunta original
     reescrita = reescrever(pergunta, reserva=reserva)
     artigos = buscar_hibrida(client, embedder, reescrita, limite=K_ARTIGOS)
     texto = llm.gerar(
-        montar_prompt(pergunta, artigos), instrucoes=INSTRUCOES, reserva=reserva, etapa="resposta"
+        montar_prompt(pergunta, artigos), instrucoes=INSTRUCOES, reserva=reserva, etapa="resposta",
+        modelo=modelo,
     )
     return Resposta(
         pergunta=pergunta,

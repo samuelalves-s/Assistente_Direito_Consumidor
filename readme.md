@@ -53,7 +53,7 @@ Enter vale "não". Quando falta algo (leis, chunks ou a coleção no Qdrant), a 
 ./web.sh                                  # sobe a API (porta 8000) e o frontend (porta 5173)
 ```
 
-Abra http://localhost:5173. A interface é em React (`frontend/`) e conversa com uma API FastAPI (`api/main.py`), que carrega o modelo e conecta ao Qdrant uma vez só, quando sobe. Clique numa citação, como "(Art. 43, § 2º, do CDC)", para ler o artigo com o parágrafo citado destacado. Antes, a coleção precisa estar indexada no Qdrant (o `./pipeline.sh` faz isso). Os testes do frontend rodam com `npm --prefix frontend test`.
+Abra http://localhost:5173. A interface é em React (`frontend/`) e conversa com uma API FastAPI (`api/main.py`), que carrega o modelo e conecta ao Qdrant uma vez só, quando sobe. Clique numa citação, como "(Art. 43, § 2º, do CDC)", para ler o artigo com o parágrafo citado destacado. Acima da caixa de pergunta dá para escolher o modelo do Gemini que escreve a resposta (a reescrita da pergunta continua com o modelo principal); se o modelo escolhido falhar, a tela mostra o erro em vez de trocar de modelo. Antes, a coleção precisa estar indexada no Qdrant (o `./pipeline.sh` faz isso). Os testes do frontend rodam com `npm --prefix frontend test`.
 
 Cada etapa também roda separada:
 

@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.main import criar_app
+from busca.llm import MODELOS
 from busca.resposta import Resposta
 from tests.artigos import ART43, DEC5
 
@@ -20,10 +21,12 @@ RESPOSTA_FALSA = Resposta(
 class RagFalso:
     def __init__(self, erro: Exception | None = None):
         self.chamadas = []
+        self.modelos = []
         self.erro = erro
 
-    def __call__(self, pergunta: str) -> Resposta:
+    def __call__(self, pergunta: str, modelo: str | None = None) -> Resposta:
         self.chamadas.append(pergunta)
+        self.modelos.append(modelo)
         if self.erro:
             raise self.erro
         return RESPOSTA_FALSA
@@ -74,3 +77,23 @@ def test_erro_do_rag_vira_503():
         resposta = cliente.post("/api/perguntar", json={"pergunta": "spc"})
     assert resposta.status_code == 503
     assert "sem cota" in resposta.json()["detail"]
+
+
+def test_lista_de_modelos(cliente):
+    assert cliente.get("/api/modelos").json() == {"modelos": MODELOS}
+
+
+def test_modelo_escolhido_vai_para_o_rag():
+    rag = RagFalso()
+    with cliente_com(rag) as cliente:
+        cliente.post("/api/perguntar", json={"pergunta": "spc", "modelo": MODELOS[1]})
+        cliente.post("/api/perguntar", json={"pergunta": "spc"})
+    assert rag.modelos == [MODELOS[1], None]
+
+
+def test_modelo_desconhecido_422():
+    rag = RagFalso()
+    with cliente_com(rag) as cliente:
+        resposta = cliente.post("/api/perguntar", json={"pergunta": "spc", "modelo": "gpt-qualquer"})
+    assert resposta.status_code == 422
+    assert rag.chamadas == []

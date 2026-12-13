@@ -86,3 +86,28 @@ def test_504_persistente_passa_para_o_reserva(monkeypatch, sem_espera):
     monkeypatch.setattr(llm, "cliente", lambda: falso)
     assert llm.gerar("p") == "ok"
     assert falso.modelos_chamados[-1] == llm.MODELOS[1]
+
+
+# ----- modelo escolhido pelo usuário: só ele responde, sem passar para outro -----
+
+
+def test_modelo_escolhido_e_usado(monkeypatch):
+    falso = ClienteFalso(["ok"])
+    monkeypatch.setattr(llm, "cliente", lambda: falso)
+    assert llm.gerar("p", modelo=llm.MODELOS[2]) == "ok"
+    assert falso.modelos_chamados == [llm.MODELOS[2]]
+    assert llm.modelo_ativo == llm.MODELOS[2]
+
+
+def test_modelo_escolhido_sem_cota_levanta_erro_sem_trocar(monkeypatch):
+    falso = ClienteFalso([erro_api(429), "ok"])
+    monkeypatch.setattr(llm, "cliente", lambda: falso)
+    with pytest.raises(llm.errors.APIError):
+        llm.gerar("p", modelo=llm.MODELOS[2])
+    assert falso.modelos_chamados == [llm.MODELOS[2]]
+
+
+def test_modelo_desconhecido_levanta_erro(monkeypatch):
+    monkeypatch.setattr(llm, "cliente", lambda: ClienteFalso(["ok"]))
+    with pytest.raises(ValueError, match="gpt-qualquer"):
+        llm.gerar("p", modelo="gpt-qualquer")

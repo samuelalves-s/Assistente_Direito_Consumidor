@@ -45,6 +45,7 @@ export function Resposta({ resposta, aoAbrirCitacao, aoAbrirFonte }: Props) {
       <p className="resposta__juridico">
         <IconeInfo /> {AVISO_JURIDICO}
       </p>
+      {resposta.modelo && <p className="resposta__modelo">Respondido por {resposta.modelo}</p>}
     </article>
   )
 }

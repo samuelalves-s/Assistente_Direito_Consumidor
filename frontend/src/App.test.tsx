@@ -63,9 +63,15 @@ function respostaHttp(corpo: unknown, status = 200) {
   })
 }
 
-function fetchFalso(impl: () => Promise<Response>) {
-  const fn = vi.fn(impl)
-  vi.stubGlobal('fetch', fn)
+const MODELOS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen']
+
+// /api/modelos responde sempre a lista acima; `fn` registra só as perguntas
+function fetchFalso(
+  impl: () => Promise<Response>,
+  modelos: () => Promise<Response> = async () => respostaHttp({ modelos: MODELOS }),
+) {
+  const fn = vi.fn((_url: string, _opcoes?: RequestInit) => impl())
+  vi.stubGlobal('fetch', (url: string, opcoes?: RequestInit) => (url === '/api/modelos' ? modelos() : fn(url, opcoes)))
   return fn
 }
 
@@ -85,10 +91,14 @@ describe('chat', () => {
     const fetch = fetchFalso(async () => respostaHttp(RESPOSTA))
     render(<App />)
     const exemplo = 'A loja colocou meu nome no SPC sem me avisar'
+    await screen.findByRole('option', { name: MODELOS[0] })
     await userEvent.setup().click(screen.getByRole('button', { name: exemplo }))
     expect(fetch).toHaveBeenCalledOnce()
     const [, opcoes] = fetch.mock.calls[0] as unknown as [string, RequestInit]
-    expect(JSON.parse(opcoes.body as string)).toEqual({ pergunta: exemplo })
+    expect(JSON.parse(opcoes.body as string)).toEqual({
+      pergunta: exemplo,
+      modelo: MODELOS[0],
+    })
   })
 
   it('citação vira link e abre o painel com o trecho destacado', async () => {
@@ -178,12 +188,45 @@ describe('chat', () => {
     const fetch = fetchFalso(async () => respostaHttp(RESPOSTA))
     render(<App />)
     const usuario = userEvent.setup()
+    await screen.findByRole('option', { name: MODELOS[0] })
     const caixa = screen.getByLabelText('Sua pergunta')
     await usuario.type(caixa, 'linha 1{Shift>}{Enter}{/Shift}linha 2')
     expect(fetch).not.toHaveBeenCalled()
     await usuario.type(caixa, '{Enter}')
     expect(fetch).toHaveBeenCalledOnce()
     const [, opcoes] = fetch.mock.calls[0] as unknown as [string, RequestInit]
-    expect(JSON.parse(opcoes.body as string)).toEqual({ pergunta: 'linha 1\nlinha 2' })
+    expect(JSON.parse(opcoes.body as string)).toEqual({
+      pergunta: 'linha 1\nlinha 2',
+      modelo: MODELOS[0],
+    })
+  })
+
+  it('modelo escolhido vai na pergunta e aparece na resposta', async () => {
+    const fetch = fetchFalso(async () => respostaHttp({ ...RESPOSTA, modelo: MODELOS[1] }))
+    render(<App />)
+    const usuario = userEvent.setup()
+    const lista = await screen.findByRole('combobox', { name: 'Modelo' })
+    await screen.findByRole('option', { name: MODELOS[1] })
+    expect(lista).toHaveValue(MODELOS[0])
+    await usuario.selectOptions(lista, MODELOS[1])
+    await perguntar()
+    const [, opcoes] = fetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(JSON.parse(opcoes.body as string)).toEqual({
+      pergunta: 'spc',
+      modelo: MODELOS[1],
+    })
+    expect(await screen.findByText(`Respondido por ${MODELOS[1]}`)).toBeInTheDocument()
+  })
+
+  it('sem a lista de modelos, pergunta sem escolher modelo', async () => {
+    const fetch = fetchFalso(
+      async () => respostaHttp(RESPOSTA),
+      () => Promise.reject(new TypeError('x')),
+    )
+    render(<App />)
+    await perguntar()
+    expect(screen.queryByRole('combobox', { name: 'Modelo' })).toBeNull()
+    const [, opcoes] = fetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(JSON.parse(opcoes.body as string)).toEqual({ pergunta: 'spc' })
   })
 })

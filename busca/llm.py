@@ -114,6 +114,7 @@ def gerar(
     temperatura: float = 0.0,
     reserva: bool = True,
     etapa: str = "resposta",
+    modelo: str | None = None,
 ) -> str:
     """Manda o prompt para o primeiro modelo disponível e devolve o texto da resposta.
 
@@ -122,7 +123,14 @@ def gerar(
     reserva=False usa só o modelo principal (MODELOS[0]) e levanta o erro se
     ele não responder, em vez de passar para outro modelo.
     etapa: nome do passo que aparece no log ("[llm] reescrita: <modelo>").
+    modelo: usa só esse modelo (escolhido pelo usuário) e levanta o erro se
+    ele não responder, sem passar para outro.
     """
+    if modelo is not None and modelo not in MODELOS:
+        raise ValueError(f"Modelo desconhecido: {modelo}. Opções: {', '.join(MODELOS)}")
+    if modelo is not None:
+        reserva = False
+
     config = types.GenerateContentConfig(
         system_instruction=instrucoes or None,
         temperature=temperatura,
@@ -130,7 +138,10 @@ def gerar(
 
     global modelo_ativo
 
-    modelos = MODELOS if reserva else MODELOS[:1]
+    if modelo is not None:
+        modelos = [modelo]
+    else:
+        modelos = MODELOS if reserva else MODELOS[:1]
     for modelo in modelos:
         try:
             texto = _chamar(modelo, prompt, config)

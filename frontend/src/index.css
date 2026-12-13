@@ -350,6 +350,11 @@ textarea {
   font-size: 0.85rem;
   color: var(--tinta-fraca);
 }
+.resposta__modelo {
+  margin: 6px 0 0 24px;
+  font-size: 0.78rem;
+  color: var(--tinta-fraca);
+}
 .resposta__juridico .icone {
   margin-top: 0.2em;
   vertical-align: 0;
@@ -425,10 +430,32 @@ textarea {
   position: sticky;
   bottom: 0;
   display: flex;
-  align-items: flex-end;
-  gap: 10px;
+  flex-direction: column;
+  gap: 8px;
   padding: 12px 0 max(16px, env(safe-area-inset-bottom));
   background: linear-gradient(to bottom, rgb(247 243 234 / 0), var(--papel) 14px);
+}
+.caixa__linha {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.caixa__modelo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  font-size: 0.82rem;
+  color: var(--tinta-fraca);
+}
+.caixa__modelo select {
+  padding: 4px 8px;
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--raio-pequeno);
+  background: var(--folha);
+  color: var(--tinta);
+  font-size: 0.82rem;
+  cursor: pointer;
 }
 .caixa textarea {
   flex: 1;

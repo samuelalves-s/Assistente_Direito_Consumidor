@@ -13,10 +13,12 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, field_validator
 
 from busca.citacoes import verificar_citacoes
+from busca.llm import MODELOS
 from busca.resposta import Resposta, responder, rotulo
 
-# Função que responde a uma pergunta, já com o modelo e o Qdrant carregados
-Rag = Callable[[str], Resposta]
+# Função que responde a uma pergunta (com o modelo do LLM escolhido, ou None
+# para o padrão), já com o modelo de embedding e o Qdrant carregados
+Rag = Callable[[str, str | None], Resposta]
 
 
 def carregar_rag() -> Rag:
@@ -25,11 +27,12 @@ def carregar_rag() -> Rag:
     from indexacao.qdrant import conectar
 
     client, embedder = conectar(), Embedder()
-    return lambda pergunta: responder(pergunta, client, embedder)
+    return lambda pergunta, modelo: responder(pergunta, client, embedder, modelo=modelo)
 
 
 class Pergunta(BaseModel):
     pergunta: str
+    modelo: str | None = None  # None: o modelo principal, com os reservas
 
     @field_validator("pergunta")
     @classmethod
@@ -37,6 +40,13 @@ class Pergunta(BaseModel):
         valor = valor.strip()
         if not valor:
             raise ValueError("a pergunta está vazia")
+        return valor
+
+    @field_validator("modelo")
+    @classmethod
+    def modelo_conhecido(cls, valor: str | None) -> str | None:
+        if valor is not None and valor not in MODELOS:
+            raise ValueError(f"modelo desconhecido: {valor}")
         return valor
 
 
@@ -81,11 +91,16 @@ def criar_app(carregar: Callable[[], Rag] = carregar_rag) -> FastAPI:
     def saude() -> dict:
         return {"ok": True}
 
+    @app.get("/api/modelos")
+    def modelos() -> dict:
+        # O primeiro é o padrão
+        return {"modelos": MODELOS}
+
     # "def" (não "async def"): o FastAPI roda em uma thread, e o RAG é síncrono
     @app.post("/api/perguntar")
     def perguntar(corpo: Pergunta) -> dict:
         try:
-            resposta = app.state.rag(corpo.pergunta)
+            resposta = app.state.rag(corpo.pergunta, corpo.modelo)
         except Exception as erro:  # ex.: Gemini sem cota, Qdrant fora do ar
             raise HTTPException(status_code=503, detail=str(erro)) from erro
         return resposta_para_json(resposta)
