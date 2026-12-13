@@ -18,6 +18,7 @@ Os HTMLs são baixados uma vez e versionados em `data/raw/`, junto com a URL e a
 ```
 download do HTML → extração dos artigos → chunking → embeddings → Qdrant
 pergunta → reescrita com LLM → busca híbrida no Qdrant → resposta com citações → conferência
+interface web (React) → API (FastAPI) → o mesmo fluxo acima
 ```
 
 1. **Download** (`script/scraping.py`): baixa as páginas do Planalto e salva o HTML bruto.
@@ -45,6 +46,14 @@ O `pipeline.sh` mostra no terminal qual etapa está rodando (download → chunki
 - reindexar no Qdrant: só a indexação.
 
 Enter vale "não". Quando falta algo (leis, chunks ou a coleção no Qdrant), a etapa roda sem perguntar. No fim, abre um chat ("O que deseja saber?") que responde com as fontes até você digitar `sair`. Uma pergunta passada como argumento (`./pipeline.sh "sua pergunta"`) vira a primeira do chat.
+
+### Interface web
+
+```bash
+./web.sh                                  # sobe a API (porta 8000) e o frontend (porta 5173)
+```
+
+Abra http://localhost:5173. A interface é em React (`frontend/`) e conversa com uma API FastAPI (`api/main.py`), que carrega o modelo e conecta ao Qdrant uma vez só, quando sobe. Clique numa citação, como "(Art. 43, § 2º, do CDC)", para ler o artigo com o parágrafo citado destacado. Antes, a coleção precisa estar indexada no Qdrant (o `./pipeline.sh` faz isso). Os testes do frontend rodam com `npm --prefix frontend test`.
 
 Cada etapa também roda separada:
 
@@ -154,10 +163,13 @@ Na híbrida, as 6 perguntas ficam em 1º. A única queda é na busca densa do ar
 │   ├── raw/           # HTML das leis + fontes.json (versionados)
 │   └── processed/     # chunks gerados (JSON Lines)
 ├── indexacao/         # extração, chunking, embeddings, BM25 e Qdrant
+├── api/               # API FastAPI da interface web
 ├── busca/             # LLM, reescrita, busca híbrida, resposta, conferência das citações e chat
 ├── tests/             # testes com pytest
+├── frontend/          # interface React (Vite + TypeScript)
 ├── experiments/       # testes de embedding e de busca
 ├── script/            # download das fontes
 ├── pipeline.sh        # roda o pipeline completo e abre o chat
+├── web.sh             # sobe a API e o frontend
 └── requirements.txt
 ```
