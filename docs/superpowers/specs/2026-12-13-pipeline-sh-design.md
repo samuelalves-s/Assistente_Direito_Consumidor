@@ -36,3 +36,11 @@ Rodar o projeto do início ao fim com um comando só, vendo no terminal, a cada 
 
 ## Abordagens
 Bash puro com `read` (escolhida, porque o usuário pediu bash). Um orquestrador em Python ou um Makefile foram descartados: o pedido foi um script bash, e o Makefile não pergunta nada ao usuário.
+
+## Adendo: chat no terminal (aprovado)
+A etapa 4 vira um chat: "O que deseja saber?" → resposta com fontes → nova pergunta, até `sair`.
+- O loop fica em Python (`busca/chat.py`, `python -m busca.chat [pergunta]`), para carregar o BGE-M3 e conectar ao Qdrant uma vez só.
+- Para sair: `sair`, `exit`, `Ctrl+D` ou `Ctrl+C`. Linha vazia é ignorada.
+- Se uma pergunta der erro, ele é mostrado e o chat continua.
+- A pergunta passada como argumento vira a primeira do chat.
+- Sem terminal: responde só a pergunta do argumento e encerra. Sem terminal e sem pergunta, a etapa 4 é pulada.
