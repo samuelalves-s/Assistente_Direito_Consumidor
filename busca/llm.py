@@ -33,11 +33,11 @@ load_dotenv(RAIZ / ".env")
 # Em ordem de preferência. Confira os nomes exatos com client.models.list()
 # Os mais antigos ficam no fim: costumam ter menos demanda quando os novos lotam
 MODELOS = [
-    "gemini-4-hydrogen",  # principal
+    "gemini-3.5-flash-lite",  # principal
+    "gemini-4-hydrogen",
     "gemini-3.8-flash",
     "gemini-3.7-flash",
     "gemini-3.5-flash",
-    "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
     # gemini-2.5-flash aparece no models.list(), mas dá 404 para contas novas
 ]
