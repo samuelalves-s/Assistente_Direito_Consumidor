@@ -36,9 +36,27 @@ ART18 = artigo(
     "II - a restituição imediata da quantia paga, monetariamente atualizada [...]",
 )
 
+# Texto real: incisos I e II no caput; o § 2º tem I e III (o II foi vetado)
 ART26 = artigo(
     "cdc", "26",
-    "Art. 26. O direito de reclamar pelos vícios aparentes ou de fácil constatação caduca em: [...]",
+    "Art. 26. O direito de reclamar pelos vícios aparentes ou de fácil constatação caduca em:",
+    "I - trinta dias, tratando-se de fornecimento de serviço e de produtos não duráveis;",
+    "II - noventa dias, tratando-se de fornecimento de serviço e de produtos duráveis.",
+    "§ 1° Inicia-se a contagem do prazo decadencial a partir da entrega efetiva do produto [...]",
+    "§ 2° Obstam a decadência:",
+    "I - a reclamação comprovadamente formulada pelo consumidor perante o fornecedor [...]",
+    "III - a instauração de inquérito civil, até seu encerramento.",
+    "§ 3° Tratando-se de vício oculto, o prazo decadencial inicia-se no momento em que ficar evidenciado o defeito.",
+)
+
+# Texto real: o inciso II aparece como "I I -" no HTML do Planalto
+DEC4 = artigo(
+    "decreto_7962", "4",
+    "Art. 4º Para garantir o atendimento facilitado ao consumidor no comércio eletrônico, o fornecedor deverá:",
+    "I - apresentar sumário do contrato antes da contratação [...]",
+    "I I - fornecer ferramentas eficazes ao consumidor para identificação e correção imediata de erros [...]",
+    "III - confirmar imediatamente o recebimento da aceitação da oferta;",
+    "Parágrafo único. A manifestação do fornecedor às demandas previstas no inciso V do caput será encaminhada em até cinco dias ao consumidor.",
 )
 
 DEC5 = artigo(

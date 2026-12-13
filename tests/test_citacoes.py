@@ -1,5 +1,5 @@
 from busca.citacoes import SEM_RESPOSTA, Citacao, conferir, extrair_citacoes
-from tests.artigos import ART18, ART26, ART43, ART49, ART104B, DEC5
+from tests.artigos import ART18, ART26, ART43, ART49, ART104B, DEC4, DEC5
 
 
 # ----- extração -----
@@ -70,3 +70,32 @@ def test_sem_resposta_nao_gera_aviso():
 def test_citacao_fora_do_formato_gera_aviso():
     avisos = conferir("A (Art. 43, § 2º, do CDC), nos termos do art. 86.", [ART43])
     assert len(avisos) == 1
+
+
+# ----- achados da revisão -----
+
+def test_plural_arts_gera_aviso():
+    avisos = conferir("A (Art. 43, § 2º, do CDC). B (Arts. 42 e 44 do CDC).", [ART43])
+    assert any("fora do formato" in aviso for aviso in avisos)
+
+
+def test_artigo_por_extenso_gera_aviso():
+    avisos = conferir("A (Art. 43, § 2º, do CDC). Conforme o artigo 42 do CDC, você pode exigir.", [ART43])
+    assert any("fora do formato" in aviso for aviso in avisos)
+
+
+def test_inciso_so_existe_em_paragrafo_mas_citado_no_caput():
+    # O caput do Art. 26 só tem I e II; o III está no § 2º
+    assert len(conferir("X (Art. 26, inciso III, do CDC).", [ART26])) == 1
+
+
+def test_inciso_citado_em_paragrafo_sem_incisos():
+    assert len(conferir("X (Art. 26, § 1º, inciso I, do CDC).", [ART26])) == 1
+
+
+def test_inciso_no_lugar_certo_nao_gera_aviso():
+    assert conferir("A (Art. 26, § 2º, inciso III, do CDC). B (Art. 26, inciso II, do CDC).", [ART26]) == []
+
+
+def test_inciso_com_espaco_no_texto_da_lei():
+    assert conferir("X (Art. 4º, inciso II, do Decreto 7.962/2013).", [DEC4]) == []

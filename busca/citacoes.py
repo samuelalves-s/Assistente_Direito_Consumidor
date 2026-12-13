@@ -7,7 +7,8 @@ O prompt exige um formato fixo de citação, por exemplo:
 
 Para cada citação, a conferência verifica:
 1. se o artigo estava entre os que a busca trouxe (e foram para o prompt);
-2. se o parágrafo e o inciso citados existem no texto desse artigo.
+2. se o parágrafo citado existe nesse artigo, e se o inciso existe nesse
+   parágrafo (ou no caput, quando a citação não tem parágrafo).
 
 Isso pega citação inventada, mas não confere se o artigo diz mesmo o que a
 frase afirma: essa verificação fica para a etapa de avaliação.
@@ -31,7 +32,11 @@ CITACAO = re.compile(
 )
 
 # Qualquer menção a artigo, citação ou não: serve para achar citação fora do formato
-MENCAO = re.compile(r"\b[Aa]rt\.")
+# ("Art. 43", "art. 86", "Arts. 42 e 44", "artigo 42")
+MENCAO = re.compile(r"\b[Aa]rt(?:s|igos?)?\.?\s*\d")
+
+# Início de um parágrafo do artigo (fim do caput ou do parágrafo anterior)
+INICIO_PARAGRAFO = re.compile(r"^(?:§|Parágrafo único)", re.MULTILINE)
 
 
 @dataclass(frozen=True)
@@ -66,17 +71,30 @@ def extrair_citacoes(texto: str) -> list[Citacao]:
     ]
 
 
-def _tem_paragrafo(texto: str, paragrafo: str) -> bool:
+def _inicio_paragrafo(texto: str, paragrafo: str) -> re.Match | None:
+    """Acha a linha onde o parágrafo começa (None se ele não existe)."""
     if paragrafo == "único":
-        return re.search(r"^Parágrafo único", texto, re.MULTILINE) is not None
+        return re.search(r"^Parágrafo único", texto, re.MULTILINE)
     # No HTML do Planalto o ordinal varia: "§ 1°", "§ 1º", "§1°", "§ 1 º", "§ 5."
-    return re.search(rf"^§\s*{paragrafo}(?!\d)", texto, re.MULTILINE) is not None
+    return re.search(rf"^§\s*{paragrafo}(?!\d)", texto, re.MULTILINE)
 
 
-def _tem_inciso(texto: str, inciso: str) -> bool:
-    # Incisos são linhas como "II - a restituição...". Procura no artigo
-    # inteiro, não só dentro do parágrafo citado (simplificação).
-    return re.search(rf"^{inciso}\s*-", texto, re.MULTILINE) is not None
+def _trecho(texto: str, inicio: re.Match | None) -> str:
+    """Texto do parágrafo que começa em `inicio`; sem parágrafo, o caput.
+
+    O trecho vai até o próximo parágrafo. Assim o inciso é procurado só onde
+    foi citado: o Art. 26 tem incisos I e II no caput, e I e III no § 2º.
+    """
+    comeco = inicio.end() if inicio else 0
+    proximo = INICIO_PARAGRAFO.search(texto, comeco)
+    return texto[comeco : proximo.start() if proximo else len(texto)]
+
+
+def _tem_inciso(trecho: str, inciso: str) -> bool:
+    # Incisos são linhas como "II - a restituição...". O HTML às vezes separa
+    # as letras do romano ("I I -" no Art. 4º do Decreto), então aceita espaços.
+    romano = r"\s*".join(inciso)
+    return re.search(rf"^{romano}\s*-", trecho, re.MULTILINE) is not None
 
 
 def conferir(resposta: str, artigos: list[dict]) -> list[str]:
@@ -100,9 +118,14 @@ def conferir(resposta: str, artigos: list[dict]) -> list[str]:
         if artigo is None:
             avisos.append(f"{citacao} não estava entre os artigos consultados")
             continue
-        if citacao.paragrafo and not _tem_paragrafo(artigo["texto"], citacao.paragrafo):
-            avisos.append(f"{citacao}: o parágrafo não existe no artigo")
-        if citacao.inciso and not _tem_inciso(artigo["texto"], citacao.inciso):
-            avisos.append(f"{citacao}: o inciso não existe no artigo")
+        inicio = None
+        if citacao.paragrafo:
+            inicio = _inicio_paragrafo(artigo["texto"], citacao.paragrafo)
+            if inicio is None:
+                avisos.append(f"{citacao}: o parágrafo não existe no artigo")
+                continue
+        if citacao.inciso and not _tem_inciso(_trecho(artigo["texto"], inicio), citacao.inciso):
+            local = "nesse parágrafo" if citacao.paragrafo else "no caput"
+            avisos.append(f"{citacao}: o inciso não existe {local}")
 
     return avisos
