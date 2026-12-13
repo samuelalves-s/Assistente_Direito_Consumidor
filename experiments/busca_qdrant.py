@@ -6,9 +6,8 @@ parecidas com as do experimento em memória (tabela do readme).
 Rodar da raiz do projeto: python -m experiments.busca_qdrant
 """
 
-from qdrant_client import models
-
-from indexacao.bm25 import tokenizar, vetor_consulta
+from busca.hibrida import buscar_hibrida, vetor_esparso
+from indexacao.bm25 import tokenizar
 from indexacao.embeddings import Embedder
 from indexacao.qdrant import NOME_COLECAO, VETOR_DENSO, VETOR_ESPARSO, conectar
 
@@ -23,12 +22,6 @@ PERGUNTAS = [
 
 # Alto o bastante para trazer a coleção inteira e ver a posição do artigo esperado
 LIMITE = 127
-
-
-def vetor_esparso(pergunta: str) -> models.SparseVector:
-    """O bm25.py devolve {índice: peso}; o Qdrant quer as duas listas separadas."""
-    pesos = vetor_consulta(pergunta)
-    return models.SparseVector(indices=list(pesos.keys()), values=list(pesos.values()))
 
 
 def ids(resposta) -> list[str]:
@@ -56,17 +49,8 @@ def buscar(client, embedder: Embedder, texto: str) -> list[list[str]]:
     busca_bm25 = client.query_points(
         NOME_COLECAO, query=esparso, using=VETOR_ESPARSO, limit=LIMITE
     )
-    # Híbrida: o Qdrant faz as duas buscas (prefetch) e funde as listas com RRF
-    busca_hibrida = client.query_points(
-        NOME_COLECAO,
-        prefetch=[
-            models.Prefetch(query=denso, using=VETOR_DENSO, limit=LIMITE),
-            models.Prefetch(query=esparso, using=VETOR_ESPARSO, limit=LIMITE),
-        ],
-        query=models.FusionQuery(fusion=models.Fusion.RRF),
-        limit=LIMITE,
-    )
-    return [ids(busca_densa), ids(busca_bm25), ids(busca_hibrida)]
+    hibrida = [artigo["id"] for artigo in buscar_hibrida(client, embedder, texto, LIMITE)]
+    return [ids(busca_densa), ids(busca_bm25), hibrida]
 
 
 def main() -> None:
