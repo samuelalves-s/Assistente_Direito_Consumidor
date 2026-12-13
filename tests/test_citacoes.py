@@ -1,4 +1,11 @@
-from busca.citacoes import SEM_RESPOSTA, Citacao, conferir, extrair_citacoes
+from busca.citacoes import (
+    SEM_RESPOSTA,
+    Citacao,
+    conferir,
+    extrair_citacoes,
+    localizar_citacoes,
+    verificar_citacoes,
+)
 from tests.artigos import ART18, ART26, ART43, ART49, ART104B, DEC4, DEC5
 
 
@@ -99,3 +106,42 @@ def test_inciso_no_lugar_certo_nao_gera_aviso():
 
 def test_inciso_com_espaco_no_texto_da_lei():
     assert conferir("X (Art. 4º, inciso II, do Decreto 7.962/2013).", [DEC4]) == []
+
+
+# ----- conferência por citação, com posições (para a interface web) -----
+
+def test_localiza_posicoes():
+    texto = "A (Art. 43, § 2º, do CDC; Art. 26, do CDC)."
+    (i1, f1, c1), (i2, f2, c2) = localizar_citacoes(texto)
+    assert texto[i1:f1] == "Art. 43, § 2º, do CDC" and c1.artigo == "43"
+    assert texto[i2:f2] == "Art. 26, do CDC"
+
+
+def test_verificacao_ok_tem_trecho_do_paragrafo():
+    (v,) = verificar_citacoes("X (Art. 43, § 2º, do CDC).", [ART43])
+    assert v.artigo_id == "cdc-art-43" and v.problema is None
+    inicio, fim = v.trecho
+    assert ART43["texto"][inicio:fim].startswith("§ 2°")
+    assert "§ 1°" not in ART43["texto"][inicio:fim]
+
+
+def test_verificacao_artigo_fora_das_fontes():
+    (v,) = verificar_citacoes("X (Art. 42, do CDC).", [ART43])
+    assert v.artigo_id is None and v.trecho is None and "Art. 42" in v.problema
+
+
+def test_verificacao_paragrafo_inexistente_abre_artigo_com_problema():
+    (v,) = verificar_citacoes("X (Art. 43, § 9º, do CDC).", [ART43])
+    assert v.artigo_id == "cdc-art-43" and v.trecho is None and v.problema
+
+
+def test_verificacao_sem_paragrafo_nao_tem_trecho():
+    (v,) = verificar_citacoes("X (Art. 26, inciso II, do CDC).", [ART26])
+    assert v.trecho is None and v.problema is None
+
+
+def test_offsets_em_utf16_com_emoji():
+    texto = "🙂 Veja (Art. 43, do CDC)."
+    (v,) = verificar_citacoes(texto, [ART43])
+    unidades = texto.encode("utf-16-le")
+    assert unidades[v.inicio * 2 : v.fim * 2].decode("utf-16-le") == "Art. 43, do CDC"
