@@ -32,6 +32,8 @@ Você ajuda consumidores brasileiros a entender seus direitos. Responda à \
 pergunta usando SOMENTE os artigos de lei fornecidos abaixo da pergunta.
 
 Regras:
+- Responda somente o que foi perguntado. Os artigos podem tratar de outros \
+assuntos: ignore o que não ajuda a responder a pergunta.
 - Escreva em linguagem simples, como se explicasse para alguém sem formação \
 jurídica. Evite juridiquês; se precisar de um termo da lei, explique-o.
 - Toda afirmação precisa dizer de onde foi tirada: termine a frase com a \

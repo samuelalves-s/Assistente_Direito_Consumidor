@@ -22,6 +22,10 @@ def test_instrucoes_exigem_citacao_e_sem_resposta():
     assert SEM_RESPOSTA in INSTRUCOES
 
 
+def test_instrucoes_pedem_responder_so_o_que_foi_perguntado():
+    assert "somente o que foi perguntado" in INSTRUCOES
+
+
 def test_formatar_tem_fontes_avisos_e_aviso_juridico():
     resposta = Resposta(
         pergunta="p",
