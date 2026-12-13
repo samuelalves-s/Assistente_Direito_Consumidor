@@ -1,0 +1,46 @@
+// Tipos e chamada da API (api/main.py). Em desenvolvimento, o Vite faz proxy de /api.
+
+export type CitacaoApi = {
+  inicio: number // posição da citação no texto da resposta
+  fim: number
+  artigo_id: string | null // null: o artigo não estava entre as fontes
+  paragrafo: string | null
+  inciso: string | null
+  trecho_inicio: number | null // parágrafo citado, no texto do artigo
+  trecho_fim: number | null
+  problema: string | null // null: a citação confere
+}
+
+export type FonteApi = {
+  id: string
+  rotulo: string // "CDC, Art. 43"
+  texto: string
+}
+
+export type RespostaApi = {
+  texto: string
+  citacoes: CitacaoApi[]
+  fontes: FonteApi[]
+  avisos: string[]
+  modelo: string | null
+}
+
+export async function perguntar(pergunta: string): Promise<RespostaApi> {
+  let resposta: Response
+  try {
+    resposta = await fetch('/api/perguntar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pergunta }),
+    })
+  } catch {
+    throw new Error('Não foi possível falar com a API. Ela está rodando? (./web.sh)')
+  }
+
+  if (!resposta.ok) {
+    const corpo = await resposta.json().catch(() => null)
+    const detalhe = typeof corpo?.detail === 'string' ? corpo.detail : `erro ${resposta.status}`
+    throw new Error(`Não foi possível responder agora: ${detalhe}`)
+  }
+  return resposta.json()
+}
